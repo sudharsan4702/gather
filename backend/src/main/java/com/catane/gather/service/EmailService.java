@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -52,6 +53,7 @@ public class EmailService {
                 .build();
     }
 
+    @Async
     public void sendOtpEmail(String toEmail, String otp, String purposeLabel) {
         String subject = "Catane Gather: Your " + purposeLabel + " Code is " + otp;
         String htmlContent = buildOtpHtmlTemplate(otp, purposeLabel);

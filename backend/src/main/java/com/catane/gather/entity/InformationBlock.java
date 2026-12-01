@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
 @Entity
-@Table(name = "information_blocks")
+@Table(name = "information_blocks", indexes = {
+    @Index(name = "idx_info_blocks_gather_id", columnList = "gather_id")
+})
 public class InformationBlock {
 
     @Id

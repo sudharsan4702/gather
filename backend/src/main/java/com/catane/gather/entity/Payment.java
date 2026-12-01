@@ -4,7 +4,10 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "payments")
+@Table(name = "payments", indexes = {
+    @Index(name = "idx_payments_razorpay_order", columnList = "razorpay_order_id"),
+    @Index(name = "idx_payments_gather_id", columnList = "gather_id")
+})
 public class Payment {
 
     @Id

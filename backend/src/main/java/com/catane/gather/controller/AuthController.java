@@ -1,6 +1,7 @@
 package com.catane.gather.controller;
 
 import com.catane.gather.dto.*;
+import com.catane.gather.security.AuthenticatedUser;
 import com.catane.gather.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -64,6 +65,15 @@ public class AuthController {
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal UserDetails userDetails) {
         if (userDetails == null) {
             return ResponseEntity.status(401).build();
+        }
+        if (userDetails instanceof AuthenticatedUser authUser) {
+            return ResponseEntity.ok(new UserResponse(
+                    authUser.getId(),
+                    authUser.getName(),
+                    authUser.getUsername(),
+                    authUser.getCreditsBalance(),
+                    authUser.getCreatedAt()
+            ));
         }
         UserResponse userResponse = authService.getCurrentUser(userDetails.getUsername());
         return ResponseEntity.ok(userResponse);

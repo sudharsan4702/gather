@@ -5,6 +5,8 @@ import com.catane.gather.service.GatherService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/public/gathers")
 public class PublicGatherController {
@@ -13,6 +15,11 @@ public class PublicGatherController {
 
     public PublicGatherController(GatherService gatherService) {
         this.gatherService = gatherService;
+    }
+
+    @GetMapping("/health")
+    public ResponseEntity<Map<String, String>> health() {
+        return ResponseEntity.ok(Map.of("status", "ok"));
     }
 
     @GetMapping("/{slug}")

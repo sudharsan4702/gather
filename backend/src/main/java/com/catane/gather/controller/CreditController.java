@@ -1,6 +1,7 @@
 package com.catane.gather.controller;
 
 import com.catane.gather.repository.UserRepository;
+import com.catane.gather.security.SecurityUtils;
 import com.catane.gather.service.CreditService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,9 +23,7 @@ public class CreditController {
     }
 
     private Long getUserId(UserDetails userDetails) {
-        return userRepository.findByEmail(userDetails.getUsername())
-                .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"))
-                .getId();
+        return SecurityUtils.resolveUserId(userDetails, userRepository);
     }
 
     @GetMapping("/balance")

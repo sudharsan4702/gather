@@ -282,6 +282,8 @@ export const Dashboard = () => {
                     <img 
                       src={resolveImageUrl(gather.coverImageUrl)} 
                       alt={gather.title} 
+                      loading="lazy"
+                      decoding="async"
                       style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 25%', display: 'block' }} 
                     />
                     <div style={{ position: 'absolute', top: '10px', right: '10px' }}>

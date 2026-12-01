@@ -24,6 +24,7 @@ public class GatherService {
     private final MediaRepository mediaRepository;
     private final CreditTransactionRepository creditTransactionRepository;
     private final PaymentRepository paymentRepository;
+    private final GatherMetricsService gatherMetricsService;
 
     public GatherService(GatherRepository gatherRepository,
                          UserRepository userRepository,
@@ -34,7 +35,8 @@ public class GatherService {
                          AnnouncementRepository announcementRepository,
                          MediaRepository mediaRepository,
                          CreditTransactionRepository creditTransactionRepository,
-                         PaymentRepository paymentRepository) {
+                         PaymentRepository paymentRepository,
+                         GatherMetricsService gatherMetricsService) {
         this.gatherRepository = gatherRepository;
         this.userRepository = userRepository;
         this.venueRepository = venueRepository;
@@ -45,6 +47,7 @@ public class GatherService {
         this.mediaRepository = mediaRepository;
         this.creditTransactionRepository = creditTransactionRepository;
         this.paymentRepository = paymentRepository;
+        this.gatherMetricsService = gatherMetricsService;
     }
 
     @Transactional
@@ -111,13 +114,68 @@ public class GatherService {
         return mapToResponse(savedGather);
     }
 
+    @Transactional
     public List<GatherResponse> getUserGathers(Long userId) {
-        return gatherRepository.findByUserIdOrderByCreatedAtDesc(userId)
-                .stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+        List<Gather> gathers = gatherRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        if (gathers.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        List<Long> gatherIds = gathers.stream().map(Gather::getId).collect(Collectors.toList());
+
+        // Batch-load child collections in 4 IN queries total instead of 4 * N queries
+        Map<Long, VenueDto> venueByGatherId = venueRepository.findByGatherIdIn(gatherIds).stream()
+                .collect(Collectors.toMap(v -> v.getGather().getId(), this::mapVenueToDto, (a, b) -> a));
+
+        Map<Long, List<ScheduleItemDto>> scheduleByGatherId = scheduleItemRepository
+                .findByGatherIdInOrderByEventDateAscStartTimeAsc(gatherIds).stream()
+                .collect(Collectors.groupingBy(
+                        s -> s.getGather().getId(),
+                        Collectors.mapping(this::mapScheduleToDto, Collectors.toList())
+                ));
+
+        Map<Long, List<InformationBlockDto>> infoBlocksByGatherId = informationBlockRepository
+                .findByGatherIdInOrderByOrderIndexAsc(gatherIds).stream()
+                .collect(Collectors.groupingBy(
+                        b -> b.getGather().getId(),
+                        Collectors.mapping(this::mapInfoBlockToDto, Collectors.toList())
+                ));
+
+        Map<Long, List<AnnouncementDto>> announcementsByGatherId = announcementRepository
+                .findByGatherIdInOrderByPublishedAtDesc(gatherIds).stream()
+                .collect(Collectors.groupingBy(
+                        a -> a.getGather().getId(),
+                        Collectors.mapping(this::mapAnnouncementToDto, Collectors.toList())
+                ));
+
+        List<Gather> autoCompleted = new ArrayList<>();
+        List<GatherResponse> responses = new ArrayList<>(gathers.size());
+
+        for (Gather gather : gathers) {
+            String effectiveStatus = resolveEffectiveStatus(gather);
+            if ("COMPLETED".equalsIgnoreCase(effectiveStatus) && !"COMPLETED".equalsIgnoreCase(gather.getStatus())) {
+                gather.setStatus("COMPLETED");
+                autoCompleted.add(gather);
+            }
+            Long gid = gather.getId();
+            responses.add(buildGatherResponse(
+                    gather,
+                    effectiveStatus,
+                    venueByGatherId.get(gid),
+                    scheduleByGatherId.getOrDefault(gid, Collections.emptyList()),
+                    infoBlocksByGatherId.getOrDefault(gid, Collections.emptyList()),
+                    announcementsByGatherId.getOrDefault(gid, Collections.emptyList())
+            ));
+        }
+
+        if (!autoCompleted.isEmpty()) {
+            gatherRepository.saveAll(autoCompleted);
+        }
+
+        return responses;
     }
 
+    @Transactional
     public GatherResponse getGatherById(Long userId, Long gatherId) {
         Gather gather = gatherRepository.findByIdAndUserId(gatherId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Gather not found or access denied"));
@@ -464,15 +522,49 @@ public class GatherService {
             throw new IllegalArgumentException("This Gather is not publicly accessible");
         }
 
-        gather.setPageViews(gather.getPageViews() + 1);
-        gatherRepository.save(gather);
+        // Increment page views asynchronously to keep guest invitation loads fast and lock-free
+        gatherMetricsService.incrementPageViews(gather.getId());
 
         GatherResponse response = mapToResponse(gather);
+        response.setPageViews(gather.getPageViews() + 1);
         response.setPhotoPasscode(null); // Never leak the actual passcode to public visitors
+
+        if (!"PASSCODE".equalsIgnoreCase(gather.getPhotoAccessPolicy())) {
+            response.setGallery(mediaRepository.findByGatherIdOrderByOrderIndexAscUploadedAtDesc(gather.getId())
+                    .stream().map(this::mapMediaToDto).collect(Collectors.toList()));
+        }
         return response;
     }
 
     private GatherResponse mapToResponse(Gather gather) {
+        String effectiveStatus = resolveEffectiveStatus(gather);
+        if ("COMPLETED".equalsIgnoreCase(effectiveStatus) && !"COMPLETED".equalsIgnoreCase(gather.getStatus())) {
+            gather.setStatus("COMPLETED");
+            gatherRepository.save(gather);
+        }
+
+        VenueDto venueDto = venueRepository.findByGatherId(gather.getId())
+                .map(this::mapVenueToDto)
+                .orElse(null);
+
+        List<ScheduleItemDto> schedule = scheduleItemRepository.findByGatherIdOrderByEventDateAscStartTimeAsc(gather.getId())
+                .stream().map(this::mapScheduleToDto).collect(Collectors.toList());
+
+        List<InformationBlockDto> infoBlocks = informationBlockRepository.findByGatherIdOrderByOrderIndexAsc(gather.getId())
+                .stream().map(this::mapInfoBlockToDto).collect(Collectors.toList());
+
+        List<AnnouncementDto> announcements = announcementRepository.findByGatherIdOrderByPublishedAtDesc(gather.getId())
+                .stream().map(this::mapAnnouncementToDto).collect(Collectors.toList());
+
+        return buildGatherResponse(gather, effectiveStatus, venueDto, schedule, infoBlocks, announcements);
+    }
+
+    private GatherResponse buildGatherResponse(Gather gather,
+                                             String effectiveStatus,
+                                             VenueDto venueDto,
+                                             List<ScheduleItemDto> schedule,
+                                             List<InformationBlockDto> infoBlocks,
+                                             List<AnnouncementDto> announcements) {
         GatherResponse res = new GatherResponse();
         res.setId(gather.getId());
         res.setTitle(gather.getTitle());
@@ -483,12 +575,6 @@ public class GatherService {
         res.setStartTime(gather.getStartTime());
         res.setEndTime(gather.getEndTime());
         res.setSlug(gather.getSlug());
-
-        String effectiveStatus = resolveEffectiveStatus(gather);
-        if ("COMPLETED".equalsIgnoreCase(effectiveStatus) && !"COMPLETED".equalsIgnoreCase(gather.getStatus())) {
-            gather.setStatus("COMPLETED");
-            gatherRepository.save(gather);
-        }
         res.setStatus(effectiveStatus);
 
         boolean isConcluded = "COMPLETED".equalsIgnoreCase(effectiveStatus)
@@ -505,17 +591,12 @@ public class GatherService {
         res.setPhotoPasscode(gather.getPhotoPasscode());
         res.setHasPhotoPasscode(gather.getPhotoPasscode() != null && !gather.getPhotoPasscode().trim().isEmpty());
 
-        venueRepository.findByGatherId(gather.getId())
-                .ifPresent(v -> res.setVenue(mapVenueToDto(v)));
-
-        res.setSchedule(scheduleItemRepository.findByGatherIdOrderByEventDateAscStartTimeAsc(gather.getId())
-                .stream().map(this::mapScheduleToDto).collect(Collectors.toList()));
-
-        res.setInformationBlocks(informationBlockRepository.findByGatherIdOrderByOrderIndexAsc(gather.getId())
-                .stream().map(this::mapInfoBlockToDto).collect(Collectors.toList()));
-
-        res.setAnnouncements(announcementRepository.findByGatherIdOrderByPublishedAtDesc(gather.getId())
-                .stream().map(this::mapAnnouncementToDto).collect(Collectors.toList()));
+        if (venueDto != null) {
+            res.setVenue(venueDto);
+        }
+        res.setSchedule(schedule);
+        res.setInformationBlocks(infoBlocks);
+        res.setAnnouncements(announcements);
 
         return res;
     }
@@ -553,6 +634,17 @@ public class GatherService {
         dto.setTitle(block.getTitle());
         dto.setContent(block.getContent());
         dto.setOrderIndex(block.getOrderIndex());
+        return dto;
+    }
+
+    private MediaDto mapMediaToDto(Media media) {
+        MediaDto dto = new MediaDto();
+        dto.setId(media.getId());
+        dto.setFileUrl(media.getFileUrl());
+        dto.setFileName(media.getFileName());
+        dto.setFileType(media.getFileType());
+        dto.setOrderIndex(media.getOrderIndex());
+        dto.setUploadedAt(media.getUploadedAt());
         return dto;
     }
 

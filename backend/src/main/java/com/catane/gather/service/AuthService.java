@@ -4,6 +4,7 @@ import com.catane.gather.dto.*;
 import com.catane.gather.entity.OtpPurpose;
 import com.catane.gather.entity.User;
 import com.catane.gather.repository.UserRepository;
+import com.catane.gather.security.AuthenticatedUser;
 import com.catane.gather.security.JwtTokenProvider;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -124,6 +125,11 @@ public class AuthService {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
         );
+
+        if (authentication.getPrincipal() instanceof AuthenticatedUser authUser) {
+            String token = tokenProvider.generateToken(authUser.getUsername());
+            return new AuthResponse(token, authUser.getId(), authUser.getName(), authUser.getUsername(), authUser.getCreditsBalance());
+        }
 
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));

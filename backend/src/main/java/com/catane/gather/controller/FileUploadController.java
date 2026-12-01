@@ -4,6 +4,7 @@ import com.catane.gather.dto.MediaDto;
 import com.catane.gather.entity.Gather;
 import com.catane.gather.repository.GatherRepository;
 import com.catane.gather.repository.UserRepository;
+import com.catane.gather.security.SecurityUtils;
 import com.catane.gather.service.MediaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -62,9 +63,7 @@ public class FileUploadController {
     }
 
     private Long getUserId(UserDetails userDetails) {
-        return userRepository.findByEmail(userDetails.getUsername())
-                .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"))
-                .getId();
+        return SecurityUtils.resolveUserId(userDetails, userRepository);
     }
 
     private String validateAndStoreFile(MultipartFile file) throws IOException {

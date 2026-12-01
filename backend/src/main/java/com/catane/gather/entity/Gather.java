@@ -8,7 +8,9 @@ import java.time.LocalTime;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "gathers")
+@Table(name = "gathers", indexes = {
+    @Index(name = "idx_gathers_user_created", columnList = "user_id, created_at")
+})
 public class Gather {
 
     @Id

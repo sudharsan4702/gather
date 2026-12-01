@@ -1,6 +1,7 @@
 package com.catane.gather.controller;
 
 import com.catane.gather.repository.UserRepository;
+import com.catane.gather.security.SecurityUtils;
 import com.catane.gather.service.CreditService;
 import com.catane.gather.service.PaymentService;
 import org.springframework.http.ResponseEntity;
@@ -25,9 +26,7 @@ public class PaymentController {
     }
 
     private Long getUserId(UserDetails userDetails) {
-        return userRepository.findByEmail(userDetails.getUsername())
-                .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"))
-                .getId();
+        return SecurityUtils.resolveUserId(userDetails, userRepository);
     }
 
     @PostMapping("/{id}/publish-with-credit")

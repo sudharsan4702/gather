@@ -51,10 +51,14 @@ export const PublicGatherPage = () => {
       setLoading(true);
       setError('');
       let res;
+      let previewMediaPromise = null;
       if (id) {
-        res = await fetch(apiUrl(`/api/organiser/gathers/${id}`), {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-        });
+        const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+        res = fetch(apiUrl(`/api/organiser/gathers/${id}`), { headers });
+        if (token) {
+          previewMediaPromise = fetch(apiUrl(`/api/organiser/gathers/${id}/media`), { headers }).catch(() => null);
+        }
+        res = await res;
       } else {
         res = await fetch(apiUrl(`/api/public/gathers/${slug}`));
       }
@@ -74,22 +78,32 @@ export const PublicGatherPage = () => {
       const urlParams = new URLSearchParams(window.location.search);
       const queryPin = urlParams.get('pin') || urlParams.get('passcode') || '';
 
-      if (data.photoAccessPolicy === 'PASSCODE') {
+      if (id && previewMediaPromise) {
+        setPhotoLockState({ locked: false, policy: data.photoAccessPolicy || 'PUBLIC', message: '' });
+        previewMediaPromise.then(async (mediaRes) => {
+          if (mediaRes && mediaRes.ok) setMediaList(await mediaRes.json());
+        });
+      } else if (data.photoAccessPolicy === 'PASSCODE') {
         setPhotoLockState({
           locked: true,
           policy: 'PASSCODE',
           message: 'This photo album is protected with a passcode.'
         });
+        const storedPasscode = queryPin || (data.id ? (sessionStorage.getItem(`gather_pin_${data.id}`) || localStorage.getItem(`gather_pin_${data.id}`) || '') : '');
+        if (data.id && storedPasscode) {
+          fetchLockedMedia(data.id, storedPasscode);
+        }
       } else {
         setPhotoLockState({
           locked: false,
           policy: 'PUBLIC',
           message: ''
         });
-      }
-
-      if (data.id) {
-        fetchAddons(data.id, queryPin || undefined);
+        if (Array.isArray(data.gallery)) {
+          setMediaList(data.gallery);
+        } else if (data.id) {
+          fetchLockedMedia(data.id, '');
+        }
       }
     } catch (err) {
       setError(err.message || 'Unable to open event page.');
@@ -98,28 +112,13 @@ export const PublicGatherPage = () => {
     }
   };
 
-  const fetchAddons = async (gatherId, passcodeParam) => {
+  const fetchLockedMedia = async (gatherId, passcode) => {
     try {
-      const storedPasscode = passcodeParam !== undefined ? passcodeParam : (sessionStorage.getItem(`gather_pin_${gatherId}`) || localStorage.getItem(`gather_pin_${gatherId}`) || '');
-
       let mediaUrl = apiUrl(`/api/public/gathers/${gatherId}/media`);
-      if (storedPasscode) {
-        mediaUrl += `?passcode=${encodeURIComponent(storedPasscode)}`;
+      if (passcode) {
+        mediaUrl += `?passcode=${encodeURIComponent(passcode)}`;
       }
-
-      const mediaHeaders = {};
-      if (isPreview && token) {
-        mediaUrl = apiUrl(`/api/organiser/gathers/${gatherId}/media`);
-        mediaHeaders['Authorization'] = `Bearer ${token}`;
-      }
-
-      const [annRes, mediaRes] = await Promise.all([
-        fetch(apiUrl(`/api/public/gathers/${gatherId}/announcements`)).catch(() => null),
-        fetch(mediaUrl, { headers: mediaHeaders }).catch(() => null)
-      ]);
-
-      if (annRes && annRes.ok) setAnnouncements(await annRes.json());
-      
+      const mediaRes = await fetch(mediaUrl).catch(() => null);
       if (mediaRes) {
         if (mediaRes.status === 403) {
           const errData = await mediaRes.json().catch(() => ({}));
@@ -133,11 +132,11 @@ export const PublicGatherPage = () => {
           const data = await mediaRes.json();
           setMediaList(data);
           setPhotoLockState({ locked: false, policy: 'PUBLIC', message: '' });
-          if (storedPasscode) sessionStorage.setItem(`gather_pin_${gatherId}`, storedPasscode);
+          if (passcode) sessionStorage.setItem(`gather_pin_${gatherId}`, passcode);
         }
       }
     } catch (e) {
-      console.warn('Could not load addons:', e);
+      console.warn('Could not load gallery:', e);
     }
   };
 
@@ -1086,6 +1085,8 @@ export const PublicGatherPage = () => {
                       <img
                         src={resolveImageUrl(m.fileUrl)}
                         alt={m.fileName || 'Snapshot'}
+                        loading="lazy"
+                        decoding="async"
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     </div>

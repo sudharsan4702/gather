@@ -54,25 +54,36 @@ public class RsvpService {
         return mapToDto(saved);
     }
 
+    @Transactional(readOnly = true)
     public RsvpSummaryDto getGatherRsvps(Long userId, Long gatherId) {
         Gather gather = gatherRepository.findByIdAndUserId(gatherId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Gather not found or access denied"));
 
         List<RSVP> rsvps = rsvpRepository.findByGatherIdOrderBySubmittedAtDesc(gather.getId());
-        List<RsvpDto> dtoList = rsvps.stream().map(this::mapToDto).collect(Collectors.toList());
+        List<RsvpDto> dtoList = new java.util.ArrayList<>(rsvps.size());
 
-        long attending = rsvpRepository.countByGatherIdAndAttendance(gatherId, "ATTENDING");
-        long maybe = rsvpRepository.countByGatherIdAndAttendance(gatherId, "MAYBE");
-        long declined = rsvpRepository.countByGatherIdAndAttendance(gatherId, "DECLINED");
-        // Count total guests strictly for confirmed attending RSVPs
-        long totalGuests = rsvps.stream()
-                .filter(r -> "ATTENDING".equalsIgnoreCase(r.getAttendance()))
-                .mapToLong(RSVP::getGuestCount)
-                .sum();
+        long attending = 0;
+        long maybe = 0;
+        long declined = 0;
+        long totalGuests = 0;
+
+        for (RSVP r : rsvps) {
+            dtoList.add(mapToDto(r));
+            String att = r.getAttendance();
+            if ("ATTENDING".equalsIgnoreCase(att)) {
+                attending++;
+                totalGuests += (r.getGuestCount() != null ? r.getGuestCount() : 0);
+            } else if ("MAYBE".equalsIgnoreCase(att)) {
+                maybe++;
+            } else if ("DECLINED".equalsIgnoreCase(att)) {
+                declined++;
+            }
+        }
 
         return new RsvpSummaryDto(rsvps.size(), attending, maybe, declined, totalGuests, dtoList);
     }
 
+    @Transactional(readOnly = true)
     public String exportRsvpsCsv(Long userId, Long gatherId) {
         Gather gather = gatherRepository.findByIdAndUserId(gatherId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Gather not found or access denied"));

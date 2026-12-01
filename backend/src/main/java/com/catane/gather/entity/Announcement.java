@@ -5,7 +5,9 @@ import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "announcements")
+@Table(name = "announcements", indexes = {
+    @Index(name = "idx_announcements_gather_id", columnList = "gather_id")
+})
 public class Announcement {
 
     @Id

@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "credit_transactions")
+@Table(name = "credit_transactions", indexes = {
+    @Index(name = "idx_credit_tx_user_created", columnList = "user_id, created_at")
+})
 public class CreditTransaction {
 
     @Id

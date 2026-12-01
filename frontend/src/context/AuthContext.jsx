@@ -3,11 +3,44 @@ import { apiUrl } from '../config/api';
 
 const AuthContext = createContext(null);
 
+const isTokenValid = (jwt) => {
+  if (!jwt || typeof jwt !== 'string') return false;
+  try {
+    const parts = jwt.split('.');
+    if (parts.length !== 3) return false;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (!payload.exp) return true;
+    return payload.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+};
+
+const readCachedUser = () => {
+  try {
+    const raw = localStorage.getItem('catane_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [creditsBalance, setCreditsBalance] = useState(0);
-  const [token, setToken] = useState(localStorage.getItem('catane_token') || null);
-  const [loading, setLoading] = useState(true);
+  const initialToken = localStorage.getItem('catane_token');
+  const hasValidToken = isTokenValid(initialToken);
+  const cachedUser = hasValidToken ? readCachedUser() : null;
+
+  const [user, setUser] = useState(cachedUser);
+  const [creditsBalance, setCreditsBalance] = useState(cachedUser?.creditsBalance ?? 0);
+  const [token, setToken] = useState(hasValidToken ? initialToken : null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (initialToken && !hasValidToken) {
+      localStorage.removeItem('catane_token');
+      localStorage.removeItem('catane_user');
+    }
+  }, []);
 
   useEffect(() => {
     if (token) {
@@ -46,7 +79,10 @@ export const AuthProvider = ({ children }) => {
         const userData = await response.json();
         setUser(userData);
         setCreditsBalance(userData.creditsBalance ?? 0);
-      } else {
+        try {
+          localStorage.setItem('catane_user', JSON.stringify(userData));
+        } catch {}
+      } else if (response.status === 401 || response.status === 403) {
         logout();
       }
     } catch (error) {
@@ -179,6 +215,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = () => {
     localStorage.removeItem('catane_token');
+    localStorage.removeItem('catane_user');
     setToken(null);
     setUser(null);
     setCreditsBalance(0);

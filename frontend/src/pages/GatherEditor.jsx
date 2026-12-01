@@ -151,7 +151,10 @@ export const GatherEditor = () => {
   };
 
   useEffect(() => {
-    fetchGather();
+    if (id && token) {
+      fetchGather();
+      fetchSubModules(id);
+    }
   }, [id, token]);
 
   const showSync = (msg) => {
@@ -198,8 +201,6 @@ export const GatherEditor = () => {
         if (data.announcements && Array.isArray(data.announcements)) {
           setAnnouncements(data.announcements);
         }
-
-        fetchSubModules(data.id);
       }
     } catch (err) {
       console.error(err);
@@ -210,8 +211,7 @@ export const GatherEditor = () => {
 
   const fetchSubModules = async (gatherId) => {
     try {
-      const [annRes, mediaRes, rsvpRes] = await Promise.all([
-        fetch(apiUrl(`/api/public/gathers/${gatherId}/announcements`)).catch(() => null),
+      const [mediaRes, rsvpRes] = await Promise.all([
         fetch(apiUrl(`/api/organiser/gathers/${gatherId}/media`), {
           headers: { 'Authorization': `Bearer ${token}` }
         }).catch(() => null),
@@ -219,7 +219,6 @@ export const GatherEditor = () => {
           headers: { 'Authorization': `Bearer ${token}` }
         }).catch(() => null)
       ]);
-      if (annRes && annRes.ok) setAnnouncements(await annRes.json());
       if (mediaRes && mediaRes.ok) setMediaList(await mediaRes.json());
       if (rsvpRes && rsvpRes.ok) setRsvpSummary(await rsvpRes.json());
     } catch (e) {
@@ -3842,7 +3841,7 @@ export const GatherEditor = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '12px' }}>
                 {mediaList.map(m => (
                   <div key={m.id} style={{ position: 'relative', borderRadius: 'var(--radius-md)', overflow: 'hidden', height: '130px', background: '#e2e8f0' }}>
-                    <img src={resolveImageUrl(m.fileUrl)} alt="Photo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={resolveImageUrl(m.fileUrl)} alt="Photo" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     <button
                       onClick={() => handleDeletePhoto(m.id)}
                       style={{ position: 'absolute', top: '6px', right: '6px', background: 'rgba(0,0,0,0.6)', color: '#fff', borderRadius: '50%', padding: '4px' }}

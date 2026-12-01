@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "media_files")
+@Table(name = "media_files", indexes = {
+    @Index(name = "idx_media_gather_id", columnList = "gather_id")
+})
 public class Media {
 
     @Id

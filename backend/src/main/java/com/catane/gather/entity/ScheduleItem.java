@@ -7,7 +7,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
-@Table(name = "schedule_items")
+@Table(name = "schedule_items", indexes = {
+    @Index(name = "idx_schedule_gather_id", columnList = "gather_id")
+})
 public class ScheduleItem {
 
     @Id

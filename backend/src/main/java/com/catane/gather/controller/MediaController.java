@@ -2,6 +2,7 @@ package com.catane.gather.controller;
 
 import com.catane.gather.dto.MediaDto;
 import com.catane.gather.repository.UserRepository;
+import com.catane.gather.security.SecurityUtils;
 import com.catane.gather.service.MediaService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,9 +26,7 @@ public class MediaController {
     }
 
     private Long getUserId(UserDetails userDetails) {
-        return userRepository.findByEmail(userDetails.getUsername())
-                .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"))
-                .getId();
+        return SecurityUtils.resolveUserId(userDetails, userRepository);
     }
 
     @PostMapping("/api/organiser/gathers/{id}/media")

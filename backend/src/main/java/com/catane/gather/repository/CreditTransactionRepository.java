@@ -1,6 +1,7 @@
 package com.catane.gather.repository;
 
 import com.catane.gather.entity.CreditTransaction;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +12,7 @@ import java.util.List;
 @Repository
 public interface CreditTransactionRepository extends JpaRepository<CreditTransaction, Long> {
 
+    @EntityGraph(attributePaths = {"gather"})
     @Query("SELECT ct FROM CreditTransaction ct WHERE ct.user.id = :userId ORDER BY ct.createdAt DESC")
     List<CreditTransaction> findByUserIdOrderByCreatedAtDesc(@Param("userId") Long userId);
 
