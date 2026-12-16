@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { 
   Calendar, MapPin, Clock, Users, ArrowRight, ExternalLink, 
   Check, Bell, Image as ImageIcon, Download, Share2, Sparkles, 
@@ -8,6 +9,10 @@ import {
 } from 'lucide-react';
 
 export const DemoGather = () => {
+  useDocumentMeta({
+    title: 'Summer Rooftop Social & Dinner (Sample) — Catane Gather',
+    description: 'Preview a live Catane Gather digital invitation with schedule, venue map, RSVP, and photo wall.'
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [activePhoto, setActivePhoto] = useState(null);

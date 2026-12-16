@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../config/api';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { Check, Copy, Download, Share2, ExternalLink, QrCode, ArrowLeft, MessageSquare, Sparkles } from 'lucide-react';
 import { buildWhatsAppTemplates } from '../utils/whatsappTemplates';
 
@@ -9,6 +10,10 @@ export const SharePage = () => {
   const { id } = useParams();
   const { token } = useAuth();
   const [gather, setGather] = useState(null);
+  useDocumentMeta({
+    title: gather?.title ? `Share: ${gather.title} — Catane Gather` : 'Share Event — Catane Gather',
+    robots: 'noindex, nofollow'
+  });
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedWhatsAppText, setCopiedWhatsAppText] = useState(false);
   

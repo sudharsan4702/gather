@@ -1,0 +1,23 @@
+{
+  "name": "Catane Gather — Digital Event Invitations",
+  "short_name": "Catane Gather",
+  "description": "Mobile-first digital event invitations, instant RSVPs, schedules, directions, and guest photo walls.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f5ed",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { apiUrl, resolveImageUrl } from '../config/api';
 import { WhatsAppShareModal } from '../components/WhatsAppShareModal';
 import { CreditTopUpModal } from '../components/CreditTopUpModal';
 import { usePricing } from '../utils/pricing';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { ImageUploader } from '../components/ImageUploader';
 import { compressImages } from '../utils/imageCompressor';
 import { 
@@ -38,6 +39,11 @@ export const GatherEditor = () => {
   const [previewAttendance, setPreviewAttendance] = useState('ATTENDING');
   const [previewHeadcount, setPreviewHeadcount] = useState(1);
   const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
+
+  useDocumentMeta({
+    title: details.title ? `Edit: ${details.title} — Catane Gather` : 'Event Studio — Catane Gather',
+    robots: 'noindex, nofollow'
+  });
 
   const isConcluded = Boolean(gather?.concluded || gather?.status === 'COMPLETED' || gather?.status === 'ARCHIVED' || (gather?.eventDate && (() => {
     try {

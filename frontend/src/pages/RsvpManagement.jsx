@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../config/api';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { Users, Search, ArrowLeft, Check, X, FileSpreadsheet } from 'lucide-react';
 
 export const RsvpManagement = () => {
+  useDocumentMeta({ title: 'Guest RSVPs — Catane Gather', robots: 'noindex, nofollow' });
   const { id } = useParams();
   const { token } = useAuth();
 

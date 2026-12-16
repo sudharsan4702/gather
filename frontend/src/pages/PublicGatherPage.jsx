@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl, resolveImageUrl } from '../config/api';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { 
   Calendar, MapPin, Clock, Users, ArrowLeft, ExternalLink, 
   Check, Bell, Image as ImageIcon, Download, Share2, AlertCircle, 
@@ -41,6 +42,12 @@ export const PublicGatherPage = () => {
   const [pinCodeInput, setPinCodeInput] = useState('');
   const [pinError, setPinError] = useState('');
   const [pinSubmitting, setPinSubmitting] = useState(false);
+
+  useDocumentMeta({
+    title: gather?.title ? `${gather.title} — Catane Gather` : 'Event Invitation — Catane Gather',
+    description: gather?.description || undefined,
+    robots: 'noindex, nofollow'
+  });
 
   useEffect(() => {
     fetchGatherData();

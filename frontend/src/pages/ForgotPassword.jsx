@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { AlertCircle, ArrowRight, ArrowLeft, Mail, KeyRound, RefreshCw, CheckCircle2, Lock } from 'lucide-react';
 
 export const ForgotPassword = () => {
+  useDocumentMeta({ title: 'Reset password — Catane Gather' });
   const [step, setStep] = useState(1); // 1: Email, 2: OTP + New Password, 3: Success
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');

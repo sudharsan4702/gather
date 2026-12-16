@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { AlertCircle, ArrowRight, ArrowLeft, Mail, ShieldCheck, RefreshCw, CheckCircle2 } from 'lucide-react';
 
 export const SignUp = () => {
+  useDocumentMeta({ title: 'Create account — Catane Gather' });
   const [step, setStep] = useState(1); // 1: Form, 2: OTP Verification
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

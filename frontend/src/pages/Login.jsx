@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { AlertCircle, ArrowRight } from 'lucide-react';
 
 export const Login = () => {
+  useDocumentMeta({ title: 'Sign in — Catane Gather' });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');

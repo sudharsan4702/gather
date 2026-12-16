@@ -4,9 +4,11 @@ import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../config/api';
 import { CreditTopUpModal } from '../components/CreditTopUpModal';
 import { usePricing } from '../utils/pricing';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { Check, ArrowRight, ArrowLeft, Lock, AlertCircle, Ticket, Sparkles } from 'lucide-react';
 
 export const PaymentPage = () => {
+  useDocumentMeta({ title: 'Publish Event — Catane Gather', robots: 'noindex, nofollow' });
   const { id } = useParams();
   const { token, creditsBalance, fetchCreditsBalance } = useAuth();
   const pricing = usePricing();

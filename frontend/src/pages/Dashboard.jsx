@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl, resolveImageUrl } from '../config/api';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import { CreateGatherModal } from '../components/CreateGatherModal';
 import { WhatsAppShareModal } from '../components/WhatsAppShareModal';
 import { CreditTopUpModal } from '../components/CreditTopUpModal';
 import { Plus, Calendar, Eye, Share2, Edit3, Users, ExternalLink, ArrowUpRight, MessageSquare, Ticket, Copy } from 'lucide-react';
 
 export const Dashboard = () => {
+  useDocumentMeta({ title: 'Your Events — Catane Gather', robots: 'noindex, nofollow' });
   const { user, token, creditsBalance, fetchCreditsBalance } = useAuth();
   const navigate = useNavigate();
   const [gathers, setGathers] = useState([]);

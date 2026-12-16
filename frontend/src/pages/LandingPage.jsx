@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePricing } from '../utils/pricing';
+import { useDocumentMeta } from '../utils/useDocumentMeta';
 import {
   Calendar,
   MapPin,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react';
 
 export const LandingPage = () => {
+  useDocumentMeta();
   const { user } = useAuth();
   const pricing = usePricing();
   const ctaLink = user ? '/dashboard' : '/signup';
