@@ -29,7 +29,7 @@ public class Payment {
     private String paymentType = "SINGLE_GATHER"; // "SINGLE_GATHER" or "CREDIT_PACK"
 
     @Column(name = "amount_in_inr", nullable = false)
-    private Integer amountInInr = 99;
+    private Integer amountInInr = 19;
 
     @Column(nullable = false)
     private String currency = "INR";

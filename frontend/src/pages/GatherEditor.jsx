@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiUrl, resolveImageUrl } from '../config/api';
 import { WhatsAppShareModal } from '../components/WhatsAppShareModal';
 import { CreditTopUpModal } from '../components/CreditTopUpModal';
+import { usePricing } from '../utils/pricing';
 import { ImageUploader } from '../components/ImageUploader';
 import { compressImages } from '../utils/imageCompressor';
 import { 
@@ -20,6 +21,7 @@ export const GatherEditor = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { token, creditsBalance, fetchCreditsBalance } = useAuth();
+  const pricing = usePricing();
 
   const [activeTab, setActiveTab] = useState('designer'); // 'designer' | 'guests' | 'broadcast' | 'gallery' | 'settings'
   const [designerMobileTab, setDesignerMobileTab] = useState('form'); // 'form' | 'preview'
@@ -27,6 +29,7 @@ export const GatherEditor = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
@@ -178,7 +181,7 @@ export const GatherEditor = () => {
         };
         setDetails({
           title: data.title || '',
-          type: data.type || 'Dinner',
+          type: data.type || 'Event',
           description: data.description || '',
           coverImageUrl: data.coverImageUrl || '',
           eventDate: data.eventDate || '',
@@ -301,6 +304,31 @@ export const GatherEditor = () => {
       }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleDeleteGather = async () => {
+    const label = details.title ? `"${details.title}"` : 'this event';
+    if (!window.confirm(`Permanently delete ${label}? All RSVPs, photos, schedule items, and announcements for this event will be removed. This cannot be undone.`)) {
+      return;
+    }
+    try {
+      setDeleting(true);
+      const res = await fetch(apiUrl(`/api/organiser/gathers/${id}`), {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        navigate('/dashboard');
+      } else {
+        const err = await res.json().catch(() => ({}));
+        showSync(err.message || 'Could not delete event');
+      }
+    } catch (err) {
+      console.error(err);
+      showSync('Could not delete event');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1428,26 +1456,81 @@ export const GatherEditor = () => {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div>
-                    <label>EVENT DATE</label>
-                    <input
-                      type="date"
-                      value={details.eventDate}
-                      onChange={(e) => {
-                        const u = { ...details, eventDate: e.target.value };
-                        setDetails(u);
-                        handleSaveDetails(u);
-                      }}
-                      style={{ width: '100%' }}
-                    />
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <label style={{ margin: 0 }}>EVENT TAG</label>
+                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Badge on poster</span>
                   </div>
+                  <input
+                    type="text"
+                    maxLength={30}
+                    value={details.type}
+                    onChange={(e) => setDetails({ ...details, type: e.target.value })}
+                    onBlur={() => handleSaveDetails()}
+                    placeholder="e.g. Wedding, Birthday, Anniversary..."
+                    style={{ width: '100%' }}
+                  />
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '7px' }}>
+                    {['Wedding', 'Dinner', 'Birthday', 'Anniversary', 'Engagement', 'Housewarming', 'Cocktail', 'Reunion', 'Celebration'].map((tag) => {
+                      const active = (details.type || '').trim().toLowerCase() === tag.toLowerCase();
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          onClick={() => {
+                            const updated = { ...details, type: tag };
+                            setDetails(updated);
+                            handleSaveDetails(updated);
+                          }}
+                          style={{
+                            padding: '3px 9px',
+                            borderRadius: '999px',
+                            fontSize: '0.72rem',
+                            fontWeight: active ? 700 : 500,
+                            border: active ? '1.5px solid var(--brand-primary)' : '1px solid var(--border-subtle)',
+                            background: active ? 'var(--brand-primary)' : '#ffffff',
+                            color: active ? '#ffffff' : 'var(--text-secondary)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {tag}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label>EVENT DATE</label>
+                  <input
+                    type="date"
+                    value={details.eventDate}
+                    onChange={(e) => {
+                      const u = { ...details, eventDate: e.target.value };
+                      setDetails(u);
+                      handleSaveDetails(u);
+                    }}
+                    style={{ width: '100%' }}
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
                     <label>START TIME</label>
                     <input
                       type="time"
                       value={details.startTime}
                       onChange={(e) => setDetails({ ...details, startTime: e.target.value })}
+                      onBlur={() => handleSaveDetails()}
+                      style={{ width: '100%' }}
+                    />
+                  </div>
+                  <div>
+                    <label>END TIME</label>
+                    <input
+                      type="time"
+                      value={details.endTime}
+                      onChange={(e) => setDetails({ ...details, endTime: e.target.value })}
                       onBlur={() => handleSaveDetails()}
                       style={{ width: '100%' }}
                     />
@@ -2488,7 +2571,7 @@ export const GatherEditor = () => {
                         gap: '8px'
                       }}
                     >
-                      <Ticket size={18} /> Top Up Credits & Publish (₹199)
+                      <Ticket size={18} /> Top Up Credits & Publish (From ₹{pricing.singlePriceInr})
                     </button>
                   )}
 
@@ -3926,6 +4009,36 @@ export const GatherEditor = () => {
               >
                 <Copy size={14} />
                 {duplicating ? 'Duplicating...' : 'Duplicate as New Event'}
+              </button>
+            </div>
+          </div>
+
+          <div className="saas-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '10px', borderColor: '#fecaca', background: '#fffafa' }}>
+            <h3 style={{ fontSize: '0.96rem', fontWeight: 600, margin: 0, color: '#991b1b' }}>Delete Event</h3>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+              Permanently remove this event along with its RSVPs, schedule, announcements, and uploaded photos.
+            </p>
+            <div style={{ marginTop: '4px' }}>
+              <button
+                type="button"
+                onClick={handleDeleteGather}
+                disabled={deleting}
+                style={{
+                  padding: '8px 16px',
+                  fontSize: '0.86rem',
+                  fontWeight: 600,
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid #fca5a5',
+                  background: '#fee2e2',
+                  color: '#b91c1c',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: deleting ? 'not-allowed' : 'pointer'
+                }}
+              >
+                <Trash2 size={14} />
+                {deleting ? 'Deleting...' : 'Delete Event'}
               </button>
             </div>
           </div>

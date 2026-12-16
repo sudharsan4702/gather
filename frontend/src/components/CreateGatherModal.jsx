@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, ArrowRight, Sparkles, Heart, Wine, Cake, Compass } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../config/api';
@@ -7,6 +7,8 @@ import { ImageUploader } from './ImageUploader';
 export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
   const { token } = useAuth();
   const [selectedTemplate, setSelectedTemplate] = useState('wedding');
+  const [eventTag, setEventTag] = useState('Wedding');
+  const [hasCustomTag, setHasCustomTag] = useState(false);
   const [title, setTitle] = useState('');
   const [eventDate, setEventDate] = useState('');
   const [customCoverImage, setCustomCoverImage] = useState('');
@@ -14,7 +16,28 @@ export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedTemplate('wedding');
+      setEventTag('Wedding');
+      setHasCustomTag(false);
+      setTitle('');
+      setEventDate('');
+      setCustomCoverImage('');
+      setIncludeSampleContent(false);
+      setSubmitting(false);
+      setError('');
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  const tagPresets = [
+    'Wedding', 'Dinner', 'Birthday', 'Anniversary',
+    'Engagement', 'Housewarming', 'Baby Shower', 'Cocktail', 'Reunion', 'Celebration'
+  ];
 
   const templates = [
     {
@@ -72,7 +95,7 @@ export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
     {
       id: 'custom',
       name: 'Custom Gathering',
-      type: 'Other',
+      type: 'Gathering',
       defaultTitle: 'Friends & Family Gathering',
       description: 'We look forward to gathering together. Details and schedule below.',
       coverImage: 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=1200&q=80',
@@ -89,16 +112,24 @@ export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
 
   const currentTemplate = templates.find(t => t.id === selectedTemplate) || templates[0];
 
+  const handleSelectTemplate = (template) => {
+    setSelectedTemplate(template.id);
+    if (!hasCustomTag) {
+      setEventTag(template.type);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     const finalTitle = title.trim() || currentTemplate.defaultTitle;
+    const finalTag = eventTag.trim() || currentTemplate.type;
     setSubmitting(true);
 
     try {
       const payload = {
         title: finalTitle,
-        type: currentTemplate.type,
+        type: finalTag,
         eventDate: eventDate || new Date(Date.now() + 86400000 * 30).toISOString().split('T')[0],
         startTime: currentTemplate.schedule[0]?.startTime || '18:00:00',
         description: currentTemplate.description,
@@ -132,20 +163,44 @@ export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
   };
 
   return (
-    <div className="modal-overlay-responsive" style={{ zIndex: 200 }}>
+    <div className="modal-overlay-responsive">
       <div className="stationery-folio modal-card-responsive" style={{
-        padding: '28px 22px',
+        padding: '24px 20px',
         boxShadow: 'var(--shadow-lg)'
       }}>
-        <button 
-          onClick={onClose} 
-          style={{ position: 'absolute', right: '16px', top: '16px', color: 'var(--text-secondary)', padding: '6px' }}
-          aria-label="Close"
-        >
-          <X size={18} />
-        </button>
+        <div style={{
+          position: 'sticky',
+          top: 0,
+          display: 'flex',
+          justifyContent: 'flex-end',
+          height: 0,
+          overflow: 'visible',
+          zIndex: 10
+        }}>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '50%',
+              background: 'rgba(241, 245, 249, 0.96)',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--text-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0,
+              boxShadow: 'var(--shadow-xs)'
+            }}
+            aria-label="Close"
+          >
+            <X size={18} />
+          </button>
+        </div>
 
-        <div style={{ marginBottom: '24px', textAlign: 'center' }}>
+        <div style={{ marginBottom: '20px', textAlign: 'center', padding: '4px 36px 0' }}>
           <span style={{
             fontFamily: 'var(--font-sans)',
             fontSize: '0.75rem',
@@ -196,7 +251,7 @@ export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
                 <button
                   key={t.id}
                   type="button"
-                  onClick={() => setSelectedTemplate(t.id)}
+                  onClick={() => handleSelectTemplate(t)}
                   style={{
                     padding: '14px',
                     borderRadius: 'var(--radius-sm)',
@@ -219,6 +274,52 @@ export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
                 </button>
               );
             })}
+          </div>
+
+          {/* Customizable Event Tag */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label style={{ letterSpacing: '0.04em', margin: 0 }}>EVENT TAG</label>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Shown on invite badge</span>
+            </div>
+            <input
+              type="text"
+              maxLength={30}
+              placeholder="e.g. Anniversary, Housewarming, Reunion..."
+              value={eventTag}
+              onChange={(e) => {
+                setEventTag(e.target.value);
+                setHasCustomTag(true);
+              }}
+              style={{ width: '100%', fontSize: '0.92rem' }}
+            />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+              {tagPresets.map((tag) => {
+                const active = eventTag.trim().toLowerCase() === tag.toLowerCase();
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => {
+                      setEventTag(tag);
+                      setHasCustomTag(true);
+                    }}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: '999px',
+                      fontSize: '0.74rem',
+                      fontWeight: active ? 700 : 500,
+                      border: active ? '1.5px solid var(--brand-primary)' : '1px solid var(--border-subtle)',
+                      background: active ? 'var(--brand-primary)' : '#ffffff',
+                      color: active ? '#ffffff' : 'var(--text-secondary)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Starter Blueprint vs Clean Slate Option */}
@@ -273,6 +374,7 @@ export const CreateGatherModal = ({ isOpen, onClose, onCreated }) => {
             <label style={{ letterSpacing: '0.04em' }}>EVENT DATE</label>
             <input
               type="date"
+              min={todayStr}
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
               style={{ width: '100%' }}

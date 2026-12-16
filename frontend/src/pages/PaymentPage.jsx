@@ -3,11 +3,13 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../config/api';
 import { CreditTopUpModal } from '../components/CreditTopUpModal';
+import { usePricing } from '../utils/pricing';
 import { Check, ArrowRight, ArrowLeft, Lock, AlertCircle, Ticket, Sparkles } from 'lucide-react';
 
 export const PaymentPage = () => {
   const { id } = useParams();
   const { token, creditsBalance, fetchCreditsBalance } = useAuth();
+  const pricing = usePricing();
   const navigate = useNavigate();
 
   const [gather, setGather] = useState(null);
@@ -318,7 +320,7 @@ export const PaymentPage = () => {
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>From</span>
-                  <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>₹79<span style={{ fontSize: '0.75rem', fontWeight: 400 }}>/event</span></div>
+                  <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>₹{Math.floor(pricing.pack10PriceInr / 10)}<span style={{ fontSize: '0.75rem', fontWeight: 400 }}>/event</span></div>
                 </div>
               </div>
 
@@ -332,7 +334,7 @@ export const PaymentPage = () => {
               </button>
             </div>
 
-            {/* Option B: Pay one-off ₹99 */}
+            {/* Option B: Pay one-off */}
             <div style={{
               border: '1px solid var(--border-subtle)',
               borderRadius: 'var(--radius-md)',
@@ -344,7 +346,7 @@ export const PaymentPage = () => {
                   <strong style={{ fontSize: '0.95rem' }}>Single event pass</strong>
                   <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>One-time payment for this event only</p>
                 </div>
-                <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>₹99</div>
+                <div style={{ fontSize: '1.3rem', fontWeight: 700 }}>₹{pricing.singlePriceInr}</div>
               </div>
 
               <button
@@ -353,7 +355,7 @@ export const PaymentPage = () => {
                 className="btn-secondary"
                 style={{ width: '100%', padding: '11px', fontSize: '0.9rem' }}
               >
-                {processing ? 'Processing...' : 'Pay ₹99'}
+                {processing ? 'Processing...' : `Pay ₹${pricing.singlePriceInr}`}
               </button>
             </div>
           </div>

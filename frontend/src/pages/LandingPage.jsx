@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { usePricing } from '../utils/pricing';
 import {
   Calendar,
   MapPin,
@@ -18,7 +19,12 @@ import {
 
 export const LandingPage = () => {
   const { user } = useAuth();
+  const pricing = usePricing();
   const ctaLink = user ? '/dashboard' : '/signup';
+  const pack5PerEvent = (pricing.pack5PriceInr / 5).toFixed(1);
+  const pack10PerEvent = (pricing.pack10PriceInr / 10).toFixed(1);
+  const save5 = Math.max(0, pricing.singlePriceInr * 5 - pricing.pack5PriceInr);
+  const save10 = Math.max(0, pricing.singlePriceInr * 10 - pricing.pack10PriceInr);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-app)' }}>
@@ -159,7 +165,7 @@ export const LandingPage = () => {
               </p>
 
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '20px', paddingBottom: '16px', borderBottom: '1px solid var(--border-subtle)' }}>
-                <span style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--ink)' }}>₹99</span>
+                <span style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--ink)' }}>₹{pricing.singlePriceInr}</span>
                 <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>/ 1 event</span>
               </div>
 
@@ -230,13 +236,15 @@ export const LandingPage = () => {
               </p>
 
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '20px', paddingBottom: '16px', borderBottom: '1px solid rgba(255, 77, 46, 0.15)' }}>
-                <span style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--ink)' }}>₹449</span>
+                <span style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--ink)' }}>₹{pricing.pack5PriceInr}</span>
                 <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  (₹89.8/event)
+                  (₹{pack5PerEvent}/event)
                 </span>
-                <span className="stamp-tag" style={{ background: 'var(--accent-matcha-soft)', color: 'var(--accent-matcha)', padding: '2px 6px', fontSize: '0.7rem', fontWeight: 700, marginLeft: 'auto' }}>
-                  Save ₹46
-                </span>
+                {save5 > 0 && (
+                  <span className="stamp-tag" style={{ background: 'var(--accent-matcha-soft)', color: 'var(--accent-matcha)', padding: '2px 6px', fontSize: '0.7rem', fontWeight: 700, marginLeft: 'auto' }}>
+                    Save ₹{save5}
+                  </span>
+                )}
               </div>
 
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '11px', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
@@ -305,13 +313,15 @@ export const LandingPage = () => {
               </p>
 
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '20px', paddingBottom: '16px', borderBottom: '1px solid rgba(29, 78, 216, 0.15)' }}>
-                <span style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--ink)' }}>₹799</span>
+                <span style={{ fontSize: '2.1rem', fontWeight: 800, color: 'var(--ink)' }}>₹{pricing.pack10PriceInr}</span>
                 <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  (₹79.9/event)
+                  (₹{pack10PerEvent}/event)
                 </span>
-                <span className="stamp-tag" style={{ background: 'var(--accent-matcha-soft)', color: 'var(--accent-matcha)', padding: '2px 6px', fontSize: '0.7rem', fontWeight: 700, marginLeft: 'auto' }}>
-                  Save ₹191
-                </span>
+                {save10 > 0 && (
+                  <span className="stamp-tag" style={{ background: 'var(--accent-matcha-soft)', color: 'var(--accent-matcha)', padding: '2px 6px', fontSize: '0.7rem', fontWeight: 700, marginLeft: 'auto' }}>
+                    Save ₹{save10}
+                  </span>
+                )}
               </div>
 
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '11px', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
@@ -321,7 +331,7 @@ export const LandingPage = () => {
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                   <Check size={16} style={{ color: 'var(--accent-matcha)', flexShrink: 0 }} />
-                  <span>Lowest rate at ₹79.9 per event</span>
+                  <span>Lowest rate at ₹{pack10PerEvent} per event</span>
                 </li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
                   <Check size={16} style={{ color: 'var(--accent-matcha)', flexShrink: 0 }} />

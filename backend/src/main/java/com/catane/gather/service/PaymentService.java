@@ -28,7 +28,7 @@ public class PaymentService {
     @Value("${razorpay.key-secret:}")
     private String razorpayKeySecret;
 
-    @Value("${gather.pricing.price-in-inr:99}")
+    @Value("${gather.pricing.price-in-inr:19}")
     private int priceInInr;
 
     public PaymentService(GatherRepository gatherRepository, PaymentRepository paymentRepository) {

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiUrl } from '../config/api';
+import { usePricing, calculateBundlePrice } from '../utils/pricing';
 import { Ticket, Sparkles, Check, X, ShieldCheck, ArrowRight, Minus, Plus, Loader2, AlertCircle } from 'lucide-react';
 
 export const CreditTopUpModal = ({ isOpen, onClose, onSuccess, initialQuantity = 5 }) => {
   const { token, creditsBalance, fetchCreditsBalance } = useAuth();
+  const pricing = usePricing();
 
   const [selectedTier, setSelectedTier] = useState(initialQuantity); // 1, 5, 10, or 'custom'
   const [customCount, setCustomCount] = useState(3);
@@ -19,17 +21,10 @@ export const CreditTopUpModal = ({ isOpen, onClose, onSuccess, initialQuantity =
     return selectedTier;
   };
 
-  const calculatePrice = (qty) => {
-    if (qty === 1) return 99;
-    if (qty === 5) return 449;
-    if (qty === 10) return 799;
-    if (qty >= 10) return qty * 79;
-    if (qty >= 5) return qty * 89;
-    return qty * 99;
-  };
-
   const effectiveQty = getEffectiveQuantity();
-  const totalPrice = calculatePrice(effectiveQty);
+  const totalPrice = calculateBundlePrice(effectiveQty, pricing);
+  const save5 = Math.max(0, pricing.singlePriceInr * 5 - pricing.pack5PriceInr);
+  const save10 = Math.max(0, pricing.singlePriceInr * 10 - pricing.pack10PriceInr);
 
   const loadRazorpayScript = () => {
     return new Promise((resolve) => {
@@ -162,27 +157,41 @@ export const CreditTopUpModal = ({ isOpen, onClose, onSuccess, initialQuantity =
         position: 'relative'
       }}>
         {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={processing}
-          style={{
-            position: 'absolute',
-            top: '16px',
-            right: '16px',
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--text-muted)',
-            padding: '4px',
-            borderRadius: '6px'
-          }}
-        >
-          <X size={20} />
-        </button>
+        <div style={{
+          position: 'sticky',
+          top: 0,
+          display: 'flex',
+          justifyContent: 'flex-end',
+          height: 0,
+          overflow: 'visible',
+          zIndex: 10
+        }}>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={processing}
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '50%',
+              background: 'rgba(241, 245, 249, 0.96)',
+              border: '1px solid var(--border-subtle)',
+              cursor: 'pointer',
+              color: 'var(--text-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              boxShadow: 'var(--shadow-xs)'
+            }}
+            aria-label="Close"
+          >
+            <X size={18} />
+          </button>
+        </div>
 
         {/* Header Badges */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingRight: '42px', marginBottom: '8px' }}>
           <span className="stamp-tag" style={{ background: 'var(--accent-vermilion)', color: '#ffffff' }}>
             EVENT CREDITS
           </span>
@@ -235,10 +244,10 @@ export const CreditTopUpModal = ({ isOpen, onClose, onSuccess, initialQuantity =
               1 Credit
             </div>
             <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--accent-vermilion)', marginTop: '4px' }}>
-              ₹99
+              ₹{pricing.singlePriceInr}
             </div>
             <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-              ₹99/event
+              ₹{pricing.singlePriceInr}/event
             </div>
           </div>
 
@@ -279,10 +288,10 @@ export const CreditTopUpModal = ({ isOpen, onClose, onSuccess, initialQuantity =
               5 Credits
             </div>
             <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--accent-vermilion)', marginTop: '4px' }}>
-              ₹449
+              ₹{pricing.pack5PriceInr}
             </div>
             <div style={{ fontSize: '0.68rem', color: 'var(--accent-matcha)', fontWeight: 700, marginTop: '4px' }}>
-              Save ₹46
+              {save5 > 0 ? `Save ₹${save5}` : `₹${(pricing.pack5PriceInr / 5).toFixed(1)}/event`}
             </div>
           </div>
 
@@ -323,10 +332,10 @@ export const CreditTopUpModal = ({ isOpen, onClose, onSuccess, initialQuantity =
               10 Credits
             </div>
             <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--accent-cobalt)', marginTop: '4px' }}>
-              ₹799
+              ₹{pricing.pack10PriceInr}
             </div>
             <div style={{ fontSize: '0.68rem', color: 'var(--accent-matcha)', fontWeight: 700, marginTop: '4px' }}>
-              Save ₹191
+              {save10 > 0 ? `Save ₹${save10}` : `₹${(pricing.pack10PriceInr / 10).toFixed(1)}/event`}
             </div>
           </div>
         </div>

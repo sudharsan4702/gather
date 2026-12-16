@@ -103,6 +103,15 @@ export const RsvpManagement = () => {
           </div>
         </div>
 
+        <div className="card" style={{ padding: '16px', borderLeft: '3px solid var(--brand-accent)' }}>
+          <span style={{ color: 'var(--brand-accent)', fontSize: '0.74rem', fontWeight: 600, letterSpacing: '0.04em' }}>
+            TOTAL GUESTS
+          </span>
+          <div style={{ fontSize: '1.65rem', fontWeight: 700, marginTop: '2px', color: 'var(--text-primary)' }}>
+            {summary?.totalGuests || 0}
+          </div>
+        </div>
+
         <div className="card" style={{ padding: '16px', borderLeft: '3px solid #10b981' }}>
           <span style={{ color: '#065f46', fontSize: '0.74rem', fontWeight: 600, letterSpacing: '0.04em' }}>
             ATTENDING

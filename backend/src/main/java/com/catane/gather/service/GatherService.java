@@ -57,7 +57,8 @@ public class GatherService {
 
         Gather gather = new Gather();
         gather.setTitle(request.getTitle().trim());
-        gather.setType(request.getType() != null ? request.getType() : "Other");
+        String cleanType = request.getType() != null ? request.getType().trim() : "";
+        gather.setType(cleanType.isEmpty() ? "Event" : cleanType);
         gather.setDescription(request.getDescription());
         gather.setCoverImageUrl(request.getCoverImageUrl());
         gather.setEventDate(request.getEventDate());
@@ -218,7 +219,10 @@ public class GatherService {
         }
 
         gather.setTitle(request.getTitle().trim());
-        if (request.getType() != null) gather.setType(request.getType());
+        if (request.getType() != null) {
+            String cleanType = request.getType().trim();
+            gather.setType(cleanType.isEmpty() ? "Event" : cleanType);
+        }
         gather.setDescription(request.getDescription());
         if (request.getCoverImageUrl() != null) gather.setCoverImageUrl(request.getCoverImageUrl());
         gather.setEventDate(request.getEventDate());
@@ -410,6 +414,13 @@ public class GatherService {
         creditTransactionRepository.unlinkGather(gatherId);
         paymentRepository.unlinkGather(gatherId);
 
+        // Collect local upload file URLs before removing DB records
+        String coverImageUrl = gather.getCoverImageUrl();
+        List<String> mediaUrls = mediaRepository.findByGatherIdOrderByOrderIndexAscUploadedAtDesc(gatherId)
+                .stream()
+                .map(Media::getFileUrl)
+                .collect(Collectors.toList());
+
         // Delete associated event artifacts
         venueRepository.deleteByGatherId(gatherId);
         scheduleItemRepository.deleteByGatherId(gatherId);
@@ -420,6 +431,10 @@ public class GatherService {
 
         // Finally delete the gather entity
         gatherRepository.delete(gather);
+
+        // Best-effort cleanup of local uploaded files
+        MediaService.deleteLocalUploadFile(coverImageUrl);
+        mediaUrls.forEach(MediaService::deleteLocalUploadFile);
     }
 
     @Transactional

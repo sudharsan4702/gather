@@ -34,6 +34,15 @@ public class CreditService {
     @Value("${razorpay.key-secret:}")
     private String razorpayKeySecret;
 
+    @Value("${gather.pricing.price-in-inr:19}")
+    private int priceInInr;
+
+    @Value("${gather.pricing.pack5-in-inr:79}")
+    private int pack5InInr;
+
+    @Value("${gather.pricing.pack10-in-inr:149}")
+    private int pack10InInr;
+
     public CreditService(UserRepository userRepository,
                          GatherRepository gatherRepository,
                          PaymentRepository paymentRepository,
@@ -44,20 +53,29 @@ public class CreditService {
         this.creditTransactionRepository = creditTransactionRepository;
     }
 
+    public Map<String, Object> getPricingConfig() {
+        Map<String, Object> pricing = new HashMap<>();
+        pricing.put("singlePriceInr", priceInInr);
+        pricing.put("pack5PriceInr", pack5InInr);
+        pricing.put("pack10PriceInr", pack10InInr);
+        pricing.put("currency", "INR");
+        return pricing;
+    }
+
     public int calculateBundlePrice(int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be at least 1");
         }
-        if (quantity == 1) return 99;
-        if (quantity == 5) return 449; // Save ₹46
-        if (quantity == 10) return 799; // Save ₹191
+        if (quantity == 1) return priceInInr;
+        if (quantity == 5) return pack5InInr;
+        if (quantity == 10) return pack10InInr;
 
         if (quantity >= 10) {
-            return quantity * 79;
+            return (int) Math.round(quantity * (pack10InInr / 10.0));
         } else if (quantity >= 5) {
-            return quantity * 89;
+            return (int) Math.round(quantity * (pack5InInr / 5.0));
         } else {
-            return quantity * 99;
+            return quantity * priceInInr;
         }
     }
 

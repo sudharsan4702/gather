@@ -1,87 +1,16 @@
 import React, { useState } from 'react';
 import { Share2, Copy, Check, X, MessageSquare, Sparkles, ExternalLink } from 'lucide-react';
+import { buildWhatsAppTemplates } from '../utils/whatsappTemplates';
 
 export const WhatsAppShareModal = ({ gather, isOpen, onClose }) => {
-  if (!isOpen || !gather) return null;
-
   const [activeTemplate, setActiveTemplate] = useState('warm');
   const [copied, setCopied] = useState(false);
   const [customNote, setCustomNote] = useState('');
 
+  if (!isOpen || !gather) return null;
+
   const publicUrl = `${window.location.origin}/g/${gather.slug}`;
-
-  // Date & Time formatting
-  const formatDate = (dateStr) => {
-    if (!dateStr) return 'Date TBA';
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric'
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  const formattedDate = formatDate(gather.eventDate);
-  const formattedTime = gather.startTime 
-    ? `${gather.startTime}${gather.endTime ? ` — ${gather.endTime}` : ''}`
-    : 'Time TBA';
-
-  const venueText = gather.venue?.venueName 
-    ? `${gather.venue.venueName}${gather.venue.address ? `, ${gather.venue.address}` : ''}`
-    : 'Venue details on page';
-
-  // Template builders with WhatsApp Markdown (*bold*, line breaks, emojis)
-  const templates = {
-    warm: [
-      `✨ *You're invited!*`,
-      ``,
-      `*${gather.title || 'Our Gathering'}*`,
-      ``,
-      `📅 *When:* ${formattedDate}`,
-      `⏰ *Time:* ${formattedTime}`,
-      `📍 *Where:* ${venueText}`,
-      customNote ? `💬 *Note:* ${customNote}` : null,
-      ``,
-      `View invitation and RSVP:`,
-      `👉 ${publicUrl}`,
-      ``,
-      `Looking forward to seeing you! 🥂`
-    ].filter(line => line !== null).join('\n'),
-
-    elegant: [
-      `💐 *Save the Date*`,
-      ``,
-      `We would love for you to join us for:`,
-      `*${gather.title || 'Our Gathering'}*`,
-      ``,
-      `📅 *Date:* ${formattedDate}`,
-      `⏰ *Time:* ${formattedTime}`,
-      `📍 *Venue:* ${venueText}`,
-      customNote ? `📝 *Note:* ${customNote}` : null,
-      ``,
-      `View details and RSVP:`,
-      `👉 ${publicUrl}`,
-      ``,
-      `Can't wait to celebrate together! ❤️`
-    ].filter(line => line !== null).join('\n'),
-
-    minimal: [
-      `*${gather.title || 'Our Gathering'}*`,
-      ``,
-      `• *Date:* ${formattedDate} (${formattedTime})`,
-      `• *Location:* ${venueText}`,
-      customNote ? `• *Note:* ${customNote}` : null,
-      `• *RSVP & Details:* ${publicUrl}`,
-      ``,
-      `See you there!`
-    ].filter(line => line !== null).join('\n')
-  };
-
+  const templates = buildWhatsAppTemplates(gather, publicUrl, customNote);
   const currentMessage = templates[activeTemplate] || templates.warm;
 
   const handleCopy = () => {
@@ -109,12 +38,13 @@ export const WhatsAppShareModal = ({ gather, isOpen, onClose }) => {
         
         {/* Modal Header */}
         <div style={{
-          padding: '14px 18px',
+          padding: '14px 16px',
           borderBottom: 'var(--border-tactile-thin)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          background: 'var(--paper-subtle)'
+          background: 'var(--paper-subtle)',
+          flexShrink: 0
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <div style={{
@@ -133,13 +63,30 @@ export const WhatsAppShareModal = ({ gather, isOpen, onClose }) => {
               Share on WhatsApp
             </strong>
           </div>
-          <button onClick={onClose} style={{ color: 'var(--ink)', padding: '4px' }}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            style={{
+              width: '34px',
+              height: '34px',
+              borderRadius: '50%',
+              background: '#ffffff',
+              border: '1px solid var(--border-subtle)',
+              color: 'var(--ink)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              flexShrink: 0
+            }}
+          >
             <X size={18} />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '80vh', overflowY: 'auto' }}>
+        <div style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px', flex: 1, minHeight: 0, overflowY: 'auto' }}>
           
           {/* Template Selection Tabs */}
           <div>

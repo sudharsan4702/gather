@@ -6,7 +6,7 @@ import {
   Calendar, MapPin, Clock, Users, ArrowLeft, ExternalLink, 
   Check, Bell, Image as ImageIcon, Download, Share2, AlertCircle, 
   Sparkles, Plus, Minus, ChevronUp, ChevronDown, Ticket, Navigation, Heart,
-  Lock, Key, ShieldCheck, ArrowRight
+  Lock, Key, ShieldCheck, ArrowRight, X
 } from 'lucide-react';
 
 export const PublicGatherPage = () => {
@@ -45,6 +45,15 @@ export const PublicGatherPage = () => {
   useEffect(() => {
     fetchGatherData();
   }, [id, slug, token]);
+
+  useEffect(() => {
+    if (!activePhoto) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setActivePhoto(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activePhoto]);
 
   const fetchGatherData = async () => {
     try {
@@ -1283,13 +1292,38 @@ export const PublicGatherPage = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '20px'
+            padding: 'calc(56px + env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px))'
           }}
         >
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setActivePhoto(null); }}
+            aria-label="Close photo"
+            style={{
+              position: 'fixed',
+              top: 'calc(16px + env(safe-area-inset-top, 0px))',
+              right: '16px',
+              width: '38px',
+              height: '38px',
+              borderRadius: '50%',
+              background: 'rgba(255, 255, 255, 0.92)',
+              color: '#181512',
+              border: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.35)',
+              zIndex: 1010
+            }}
+          >
+            <X size={20} />
+          </button>
           <img
             src={resolveImageUrl(activePhoto)}
             alt="Enlarged"
-            style={{ maxWidth: '90vw', maxHeight: '90vh', objectFit: 'contain', border: 'var(--border-tactile)', borderRadius: '14px' }}
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '92vw', maxHeight: '82vh', objectFit: 'contain', border: 'var(--border-tactile)', borderRadius: '14px' }}
           />
         </div>
       )}

@@ -1013,23 +1013,25 @@ html, body {
   background: #ffffff;
   position: relative;
   box-shadow: var(--shadow-lg);
-  max-height: 92vh;
+  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
 @media (max-width: 600px) {
   .modal-overlay-responsive {
-    padding: 10px 8px;
-    align-items: flex-end; /* Mobile bottom sheet style on very small screens */
+    padding: calc(28px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    align-items: center;
   }
   .modal-card-responsive {
-    max-height: 94vh;
-    border-bottom-left-radius: 0 !important;
-    border-bottom-right-radius: 0 !important;
+    max-height: 82vh;
+    max-height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    border-radius: 16px !important;
   }
   .public-gather-container {
-    padding: 16px 10px 60px !important;
+    padding: 18px 12px 60px !important;
   }
 }
 

@@ -101,7 +101,7 @@ export const AuthProvider = ({ children }) => {
     });
     
     if (!response.ok) {
-      const err = await response.json();
+      const err = await response.json().catch(() => ({}));
       throw new Error(err.message || 'Unable to sign in. Check your email and password.');
     }
 

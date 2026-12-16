@@ -60,7 +60,8 @@ public class MediaController {
     @GetMapping("/api/organiser/gathers/{id}/media")
     public ResponseEntity<List<MediaDto>> getOrganiserMedia(@PathVariable Long id,
                                                             @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(mediaService.getGatherMedia(id));
+        Long userId = getUserId(userDetails);
+        return ResponseEntity.ok(mediaService.getOrganiserGatherMedia(userId, id));
     }
 
     @DeleteMapping("/api/organiser/gathers/{id}/media/{mediaId}")
