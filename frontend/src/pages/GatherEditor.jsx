@@ -40,11 +40,6 @@ export const GatherEditor = () => {
   const [previewHeadcount, setPreviewHeadcount] = useState(1);
   const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
 
-  useDocumentMeta({
-    title: details.title ? `Edit: ${details.title} — Catane Gather` : 'Event Studio — Catane Gather',
-    robots: 'noindex, nofollow'
-  });
-
   const isConcluded = Boolean(gather?.concluded || gather?.status === 'COMPLETED' || gather?.status === 'ARCHIVED' || (gather?.eventDate && (() => {
     try {
       const today = new Date();
@@ -62,6 +57,11 @@ export const GatherEditor = () => {
   // Designer Form States
   const [details, setDetails] = useState({
     title: '', type: 'Dinner', description: '', coverImageUrl: '', eventDate: '', startTime: '18:00', endTime: '22:00'
+  });
+
+  useDocumentMeta({
+    title: details.title ? `Edit: ${details.title} — Catane Gather` : 'Event Studio — Catane Gather',
+    robots: 'noindex, nofollow'
   });
   const [venue, setVenue] = useState({
     venueName: '', address: '', mapUrl: '', directions: '', parkingInfo: ''
